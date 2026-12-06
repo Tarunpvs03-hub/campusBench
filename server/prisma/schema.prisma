@@ -1,0 +1,246 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  COORDINATOR
+  RECRUITER
+}
+
+enum DriveStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  COMPLETED
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  SHORTLISTED
+  REJECTED
+}
+
+enum SectionType {
+  APTITUDE
+  CS_CORE
+  CODING
+}
+
+enum QuestionType {
+  MCQ
+  CODING
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  TIMED_OUT
+}
+
+enum ProctoringEventType {
+  TAB_SWITCH
+  FULLSCREEN_EXIT
+  WINDOW_BLUR
+  PASTE_ATTEMPT
+}
+
+model User {
+  id               String              @id @default(uuid())
+  email            String              @unique
+  passwordHash     String
+  name             String
+  role             Role                @default(STUDENT)
+  refreshTokenHash String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  studentProfile     StudentProfile?
+  createdDrives      PlacementDrive[]    @relation("DriveCreator")
+  driveRegistrations DriveRegistration[]
+  createdAssessments Assessment[]        @relation("AssessmentCreator")
+  attempts           Attempt[]
+
+  @@index([role])
+}
+
+model StudentProfile {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  rollNumber     String?  @unique
+  branch         String
+  cgpa           Float
+  activeBacklogs Int      @default(0)
+  graduationYear Int
+  skills         String[] @default([])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([branch, graduationYear, cgpa])
+}
+
+model PlacementDrive {
+  id                   String      @id @default(uuid())
+  companyName          String
+  roleTitle            String
+  description          String
+  packageLpa           Float?
+  minCgpa              Float       @default(0)
+  allowedBranches      String[]    @default([])
+  maxBacklogs          Int         @default(0)
+  graduationYear       Int
+  registrationDeadline DateTime
+  status               DriveStatus @default(DRAFT)
+  createdById          String
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  createdBy     User                @relation("DriveCreator", fields: [createdById], references: [id])
+  registrations DriveRegistration[]
+  assessments   Assessment[]
+
+  @@index([status, graduationYear])
+}
+
+model DriveRegistration {
+  id           String             @id @default(uuid())
+  driveId      String
+  studentId    String
+  status       RegistrationStatus @default(REGISTERED)
+  registeredAt DateTime           @default(now())
+
+  drive   PlacementDrive @relation(fields: [driveId], references: [id], onDelete: Cascade)
+  student User           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([driveId, studentId])
+  @@index([studentId])
+}
+
+model Assessment {
+  id              String    @id @default(uuid())
+  driveId         String?
+  title           String
+  description     String
+  isMock          Boolean   @default(false)
+  durationMinutes Int
+  startsAt        DateTime?
+  endsAt          DateTime?
+  totalMarks      Int       @default(0)
+  isPublished     Boolean   @default(false)
+  createdById     String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  drive     PlacementDrive? @relation(fields: [driveId], references: [id], onDelete: SetNull)
+  createdBy User            @relation("AssessmentCreator", fields: [createdById], references: [id])
+  sections  Section[]
+  attempts  Attempt[]
+
+  @@index([driveId, isPublished])
+  @@index([isMock, isPublished])
+}
+
+model Section {
+  id              String      @id @default(uuid())
+  assessmentId    String
+  title           String
+  type            SectionType
+  orderIndex      Int
+  durationMinutes Int?
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  questions  Question[]
+
+  @@index([assessmentId, orderIndex])
+}
+
+model Question {
+  id            String       @id @default(uuid())
+  sectionId     String?
+  topic         String
+  difficulty    Difficulty   @default(MEDIUM)
+  type          QuestionType
+  title         String
+  prompt        String
+  marks         Int          @default(1)
+  negativeMarks Float        @default(0)
+  options       Json?
+  correctOption String?
+  starterCode   Json?
+  testCases     Json?
+  timeLimitMs   Int          @default(2000)
+  orderIndex    Int          @default(0)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  section     Section?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  submissions Submission[]
+
+  @@index([sectionId, orderIndex])
+  @@index([topic, difficulty, type])
+}
+
+model Attempt {
+  id             String        @id @default(uuid())
+  assessmentId   String
+  studentId      String
+  status         AttemptStatus @default(IN_PROGRESS)
+  startedAt      DateTime      @default(now())
+  expiresAt      DateTime
+  submittedAt    DateTime?
+  totalScore     Float         @default(0)
+  maxScore       Float         @default(0)
+  tabSwitchCount Int           @default(0)
+
+  assessment       Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  student          User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  submissions      Submission[]
+  proctoringEvents ProctoringEvent[]
+
+  @@index([assessmentId, studentId])
+  @@index([studentId, status])
+}
+
+model Submission {
+  id             String   @id @default(uuid())
+  attemptId      String
+  questionId     String
+  selectedOption String?
+  submittedCode  String?
+  language       String?
+  passedCases    Int      @default(0)
+  totalCases     Int      @default(0)
+  score          Float    @default(0)
+  isCorrect      Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+}
+
+model ProctoringEvent {
+  id        String              @id @default(uuid())
+  attemptId String
+  eventType ProctoringEventType
+  metadata  Json?
+  createdAt DateTime            @default(now())
+
+  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId, createdAt])
+}

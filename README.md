@@ -28,7 +28,7 @@ CampusBench bridges campus Training & Placement (T&P) workflows with realistic c
 ## Roadmap
 
 - [x] **Milestone 0:** Repository setup & architecture blueprint
-- [ ] **Milestone 1:** TypeScript monorepo (`client/` & `server/`), PostgreSQL + Prisma schema, Auth & RBAC
+- [x] **Milestone 1:** TypeScript monorepo (`client/` & `server/`), PostgreSQL + Prisma schema, Auth & RBAC
 - [ ] **Milestone 2:** Placement Drives & Eligibility Engine
 - [ ] **Milestone 3:** Multi-Section Assessment Builder & Question Bank
 - [ ] **Milestone 4:** Live Timed OA Runner & Coding Evaluator
