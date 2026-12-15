@@ -1,8 +1,15 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { AssessmentsPage } from './pages/AssessmentsPage';
+import { AttemptResultPage } from './pages/AttemptResultPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { DrivesPage } from './pages/DrivesPage';
 import { LoginPage } from './pages/LoginPage';
+import { OaRunnerPage } from './pages/OaRunnerPage';
+import { ProctoringPage } from './pages/ProctoringPage';
+import { QuestionBankPage } from './pages/QuestionBankPage';
 import { RegisterPage } from './pages/RegisterPage';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -56,6 +63,70 @@ export function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/drives"
+            element={
+              <ProtectedRoute>
+                <DrivesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/assessments"
+            element={
+              <ProtectedRoute>
+                <AssessmentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/question-bank"
+            element={
+              <ProtectedRoute>
+                <QuestionBankPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/oa/:assessmentId"
+            element={
+              <ProtectedRoute>
+                <OaRunnerPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/attempts/:attemptId"
+            element={
+              <ProtectedRoute>
+                <OaRunnerPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/attempts/:attemptId/result"
+            element={
+              <ProtectedRoute>
+                <AttemptResultPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/proctoring"
+            element={
+              <ProtectedRoute>
+                <ProctoringPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/analytics"
+            element={
+              <ProtectedRoute>
+                <AnalyticsPage />
               </ProtectedRoute>
             }
           />
